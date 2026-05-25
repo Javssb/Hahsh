@@ -1,0 +1,279 @@
+//////////////////////////////
+// PLAYER NAME
+//////////////////////////////
+
+const playerName = document.createElement("div");
+
+playerName.innerHTML = "IBRAHIM";
+
+playerName.style.position="fixed";
+playerName.style.top="80px";
+playerName.style.left="20px";
+playerName.style.color="white";
+playerName.style.zIndex="50";
+
+document.body.appendChild(playerName);
+
+//////////////////////////////
+// RELOAD SYSTEM
+//////////////////////////////
+
+let ammo = 30;
+let reloading = false;
+
+function reloadGun(){
+
+if(reloading) return;
+
+reloading = true;
+
+document.getElementById("hud").innerHTML +=
+"<br>Reloading...";
+
+setTimeout(()=>{
+
+ammo = 30;
+
+reloading = false;
+
+updateHUD();
+
+},2000);
+
+}
+
+document.addEventListener("keydown",(e)=>{
+
+if(e.key==="r"){
+
+reloadGun();
+
+}
+
+});
+
+//////////////////////////////
+// SHOOT UPDATE
+//////////////////////////////
+
+const oldShoot =
+document.getElementById("shoot").onclick;
+
+document.getElementById("shoot").onclick=()=>{
+
+if(ammo<=0){
+
+reloadGun();
+
+return;
+
+}
+
+ammo--;
+
+oldShoot();
+
+updateHUD();
+
+};
+
+//////////////////////////////
+// DAY NIGHT SYSTEM
+//////////////////////////////
+
+let day = true;
+
+setInterval(()=>{
+
+day = !day;
+
+if(day){
+
+scene.background =
+new THREE.Color(0xd2b48c);
+
+}else{
+
+scene.background =
+new THREE.Color(0x000022);
+
+}
+
+},15000);
+
+//////////////////////////////
+// EXPLOSIONS
+//////////////////////////////
+
+function createExplosion(x,y,z){
+
+const explosion = new THREE.Mesh(
+
+new THREE.SphereGeometry(2),
+
+new THREE.MeshBasicMaterial({
+color:0xff6600
+})
+
+);
+
+explosion.position.set(x,y,z);
+
+scene.add(explosion);
+
+setTimeout(()=>{
+
+scene.remove(explosion);
+
+},500);
+
+}
+
+//////////////////////////////
+// HIT EFFECT
+//////////////////////////////
+
+function hitEnemy(enemy,index){
+
+createExplosion(
+enemy.position.x,
+enemy.position.y,
+enemy.position.z
+);
+
+scene.remove(enemy);
+
+enemies[index]=null;
+
+kills++;
+
+updateHUD();
+
+}
+
+//////////////////////////////
+// SCOPE SYSTEM
+//////////////////////////////
+
+let aiming = false;
+
+document.addEventListener("keydown",(e)=>{
+
+if(e.key==="q"){
+
+aiming = true;
+
+camera.position.z =
+player.position.z + 3;
+
+}
+
+});
+
+document.addEventListener("keyup",(e)=>{
+
+if(e.key==="q"){
+
+aiming = false;
+
+camera.position.z =
+player.position.z + 8;
+
+}
+
+});
+
+//////////////////////////////
+// RUN ANIMATION
+//////////////////////////////
+
+function animatePlayer(){
+
+if(moveX!==0 || moveZ!==0){
+
+player.rotation.y += 0.1;
+
+}
+
+}
+
+//////////////////////////////
+// MULTIPLAYER BOT NAMES
+//////////////////////////////
+
+enemies.forEach((enemy,index)=>{
+
+const tag = document.createElement("div");
+
+tag.innerHTML = "Enemy_" + index;
+
+tag.style.position="fixed";
+tag.style.color="red";
+tag.style.zIndex="40";
+
+document.body.appendChild(tag);
+
+enemy.userData.tag = tag;
+
+});
+
+//////////////////////////////
+// UPDATE TAGS
+//////////////////////////////
+
+function updateEnemyTags(){
+
+enemies.forEach((enemy)=>{
+
+if(enemy){
+
+enemy.userData.tag.style.left =
+(200 + enemy.position.x*5) + "px";
+
+enemy.userData.tag.style.top =
+(200 + enemy.position.z*5) + "px";
+
+}
+
+});
+
+}
+
+//////////////////////////////
+// UPDATE HUD
+//////////////////////////////
+
+const oldHUD = updateHUD;
+
+updateHUD = function(){
+
+document.getElementById("hud").innerHTML=
+`
+HP: ${Math.floor(hp)}<br>
+Kills: ${kills}<br>
+Ammo: ${ammo}<br>
+Gun: ${gunType}<br>
+Zone: ${Math.floor(zoneSize)}
+`;
+
+};
+
+//////////////////////////////
+// UPDATE LOOP
+//////////////////////////////
+
+const oldAnimateLoop = animate;
+
+animate = function(){
+
+requestAnimationFrame(animate);
+
+animatePlayer();
+
+updateEnemyTags();
+
+oldAnimateLoop();
+
+};
+
+animate();
